@@ -13,7 +13,9 @@ from .database import SessionLocal, get_db
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("SECRET_KEY", "hiresphere-secret")
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if len(SECRET_KEY.encode("utf-8")) < 32:
+    raise RuntimeError("SECRET_KEY must be set to a strong secret of at least 32 bytes")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 600
 
