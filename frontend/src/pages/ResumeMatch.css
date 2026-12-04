@@ -28,6 +28,14 @@
 .hs-panel p,.hs-panel small { color: var(--muted); font-size: 14px; }
 .hs-match textarea { display: block; width: 100%; margin: 12px 0 6px; padding: 13px; min-height: 230px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); background: var(--bg); }
 .hs-match textarea::placeholder { color: var(--muted); }
+.hs-file-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.hs-file-row > span { color: var(--muted); font-size: 12px; }
+.hs-file-label { cursor: pointer; display: inline-flex; align-items: center; min-height: 38px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: var(--soft); font-size: 14px !important; }
+.hs-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hs-file-row:focus-within .hs-file-label { outline: 3px solid var(--accent); outline-offset: 3px; }
+.hs-diagnostics { margin-top: 12px; border-left: 3px solid var(--accent); padding: 9px 12px; background: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+.hs-diagnostics ul { margin: 5px 0 0; padding-left: 18px; }
+.hs-diagnostics .hs-warning { color: var(--warn); }
 .hs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .hs-actions button { cursor: pointer; min-height: 44px; font-weight: 650; border-radius: 9px; padding: 10px 18px; }
 .hs-primary { color: var(--accent-text); background: var(--accent); border: 1px solid var(--accent); }
@@ -38,14 +46,25 @@
 .hs-summary { align-items: center; margin-bottom: 14px; }
 .hs-score { font-size: 48px; font-weight: 750; line-height: 1.2; color: var(--accent); }
 .hs-summary progress { width: 100%; accent-color: var(--accent); height: 18px; margin-bottom: 8px; }
+.hs-breakdown { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+.hs-breakdown .hs-panel { display: flex; justify-content: space-between; gap: 10px; padding: 14px 16px; }
+.hs-breakdown span { color: var(--muted); }
+.hs-recommendations { margin-bottom: 14px; }
+.hs-recommendations h3 { margin-bottom: 4px; }
+.hs-recommendations ol { margin: 12px 0 0; padding-left: 22px; }
+.hs-recommendations li + li { margin-top: 7px; }
 .hs-result-list { display: grid; gap: 12px; }
 .hs-result-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .hs-result-heading h3 { font-size: 18px; }
 .hs-found,.hs-missing { font-weight: 700; font-size: 13px; }
 .hs-found { color: var(--good); } .hs-missing { color: var(--warn); }
+.hs-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.hs-priority { border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.hs-priority-mandatory { color: var(--bad); }.hs-priority-preferred { color: var(--accent); }.hs-priority-unclear { color: var(--muted); }
+.hs-quality { color: var(--muted); font-weight: 500; }
 .hs-evidence h4 { font-size: 13px; margin-bottom: 5px; }
 .hs-evidence blockquote { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0; border-left: 3px solid var(--line); padding: 7px 10px; background: var(--bg); color: var(--muted); }
 .hs-note { margin-top: 32px; max-width: 860px; font-size: 14px; } .hs-note p + p { margin-top: 8px; }
 .hs-footer { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
 .hs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 680px) { .hs-inputs,.hs-evidence,.hs-summary { grid-template-columns: 1fr; } .hs-main { padding-top: 32px; } .hs-panel { padding: 16px; } .hs-primary { flex-basis: 100%; } .hs-theme { gap: 4px; } }
+@media (max-width: 680px) { .hs-inputs,.hs-evidence,.hs-summary,.hs-breakdown { grid-template-columns: 1fr; } .hs-main { padding: 32px 14px; } .hs-panel { padding: 16px; } .hs-primary { flex-basis: 100%; } .hs-theme { gap: 4px; } .hs-theme > :first-child { max-width: 110px; } .hs-breakdown .hs-panel { padding: 12px 14px; } }

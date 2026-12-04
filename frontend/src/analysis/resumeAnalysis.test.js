@@ -120,3 +120,30 @@ test.each([["","Python"],["Python",""],["x".repeat(50001),"Python"]])("rejects i
 test("identical inputs give identical results", () => {
   expect(analyzeResume("Python","Python Docker")).toEqual(analyzeResume("Python","Python Docker"));
 });
+
+test("separates mandatory, preferred and unclear requirements", () => {
+  const result = analyzeResume(
+    "Built Python services. Skills: Docker.",
+    "Required qualifications\nPython\nPreferred qualifications\nDocker\nBonus: AWS\nOther skills\nKubernetes exposure"
+  );
+  expect(result.coverage.mandatory).toEqual({matched:1,total:1,score:100});
+  expect(result.coverage.preferred).toEqual({matched:1,total:2,score:50});
+  expect(result.coverage.unclear).toEqual({matched:0,total:1,score:0});
+  expect(result.rows.find(row => row.skill === "Kubernetes").priority).toBe("unclear");
+});
+
+test("classifies evidence quality without claiming proficiency", () => {
+  const result = analyzeResume(
+    "Skills: Docker. Built Python services used by 200 users.",
+    "Docker and Python are required."
+  );
+  expect(result.rows.find(row => row.skill === "Docker").evidenceQuality).toBe("mention-only");
+  expect(result.rows.find(row => row.skill === "Python").evidenceQuality).toBe("outcome-backed");
+  expect(result.recommendations.find(item => item.skill === "Docker").kind).toBe("strengthen-evidence");
+});
+
+test("prioritizes truthful recommendations for missing mandatory skills", () => {
+  const result = analyzeResume("Built Python tools.", "Docker is required. Python is preferred.");
+  expect(result.recommendations[0]).toMatchObject({kind:"missing-mandatory",skill:"Docker"});
+  expect(result.recommendations[0].message).toMatch(/only if it truthfully reflects/i);
+});

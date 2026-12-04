@@ -11,4 +11,6 @@ Owner action required before release:
 
 The planned public MVP is static and local-first: no account, backend, hosted database, or inference API required. No resume uploads or external analytics by default.
 
+Browser PDF import uses a same-origin bundled PDF.js worker, exact package pinning, file/page/text/time bounds, and `enableScripting: false` plus `isEvalSupported: false`. Do not replace the worker with a CDN URL. Review Mozilla PDF.js advisories before updating the pin and keep the distributed Apache-2.0 license copy in the build.
+
 Report suspected vulnerabilities privately to the repository owner; do not include real credentials or personal resume data in a public issue.

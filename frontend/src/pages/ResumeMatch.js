@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { analyzeResume } from "../analysis/resumeAnalysis";
+import { extractPdfText } from "../analysis/pdfExtraction";
 import "./ResumeMatch.css";
 
 const LIMIT = 50000;
@@ -12,9 +13,29 @@ export default function ResumeMatch() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [theme, setTheme] = useState("system");
+  const [pdfState, setPdfState] = useState({ status: "idle", diagnostics: null, error: "" });
+  const importId = useRef(0);
   const invalidate = () => { setResult(null); setError(""); };
-  const clear = () => { setResume(""); setJob(""); invalidate(); };
+  const clear = () => { importId.current += 1; setResume(""); setJob(""); setPdfState({status:"idle",diagnostics:null,error:""}); invalidate(); };
   const sample = () => { setResume(SAMPLE_RESUME); setJob(SAMPLE_JOB); invalidate(); };
+  const importPdf = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const requestId = ++importId.current;
+    invalidate();
+    setPdfState({status:"loading",diagnostics:null,error:""});
+    try {
+      const extracted = await extractPdfText(file);
+      if (requestId !== importId.current) return;
+      setResume(extracted.text);
+      setPdfState({status:"success",diagnostics:extracted.diagnostics,error:""});
+    } catch (pdfError) {
+      if (requestId !== importId.current) return;
+      setPdfState({status:"error",diagnostics:null,error:pdfError.message || "The PDF could not be extracted."});
+    } finally {
+      event.target.value = "";
+    }
+  };
   const submit = (event) => {
     event.preventDefault();
     invalidate();
@@ -42,7 +63,17 @@ export default function ResumeMatch() {
           <div className="hs-inputs">
             <div className="hs-panel">
               <label htmlFor="hs-resume">Resume text</label>
-              <p id="hs-resume-help">Copy and paste the text from your resume.</p>
+              <p id="hs-resume-help">Paste resume text or import a PDF. PDF text stays in this browser.</p>
+              <div className="hs-file-row">
+                <label className="hs-file-label" htmlFor="hs-resume-pdf">Import PDF</label>
+                <input id="hs-resume-pdf" className="hs-file-input" type="file" accept="application/pdf,.pdf" onChange={importPdf} disabled={pdfState.status === "loading"} />
+                <span>{pdfState.status === "loading" ? "Extracting locally…" : "5 MB · 20 pages max"}</span>
+              </div>
+              {pdfState.error && <p className="hs-error" role="alert">{pdfState.error}</p>}
+              {pdfState.diagnostics && <div className="hs-diagnostics" aria-label="PDF parsing diagnostics">
+                <strong>{pdfState.diagnostics.fileName}</strong>
+                <ul>{pdfState.diagnostics.warnings.map(item => <li className={`hs-${item.severity}`} key={item.code}>{item.message}</li>)}</ul>
+              </div>}
               <textarea id="hs-resume" aria-describedby="hs-resume-help hs-resume-count" value={resume} maxLength={LIMIT} onChange={event => { setResume(event.target.value); invalidate(); }} placeholder="Paste your resume here..." rows={11} />
               <small id="hs-resume-count">{resume.length.toLocaleString()} / 50,000 characters</small>
             </div>
@@ -74,19 +105,28 @@ export default function ResumeMatch() {
                 <p>{result.matched} of {result.total} detected skills found in your resume.</p></div>
               <div><progress max={result.total} value={result.matched} aria-label="Detected skill coverage" /><p>Equal weight per distinct detected skill. This is not an employer ATS score or a measure of your eligibility.</p></div>
             </div>
+            <div className="hs-breakdown" aria-label="Requirement coverage breakdown">
+              {[["Mandatory",result.coverage.mandatory],["Preferred",result.coverage.preferred],["Unclear",result.coverage.unclear]].map(([label,value]) =>
+                <div className="hs-panel" key={label}><span>{label}</span><strong>{value.total ? `${value.matched}/${value.total}` : "None detected"}</strong></div>)}
+            </div>
+            {result.recommendations.length > 0 && <section className="hs-recommendations hs-panel" aria-labelledby="hs-recommendations-title">
+              <h3 id="hs-recommendations-title">Rule-based next steps</h3>
+              <p>Use these prompts only when they are accurate; do not add skills or results you cannot support.</p>
+              <ol>{result.recommendations.map(item => <li key={`${item.kind}-${item.skill}`}>{item.message}</li>)}</ol>
+            </section>}
             <div className="hs-result-list">
               {result.rows.map(row => <article className="hs-panel hs-result" key={row.skill}>
-                <div className="hs-result-heading"><h3>{row.skill}</h3><span className={row.matched ? "hs-found" : "hs-missing"}>{row.matched ? "Mention found" : "Not found"}</span></div>
+                <div className="hs-result-heading"><h3>{row.skill}</h3><div className="hs-badges"><span className={`hs-priority hs-priority-${row.priority}`}>{row.priority}</span><span className={row.matched ? "hs-found" : "hs-missing"}>{row.matched ? "Mention found" : "Not found"}</span></div></div>
                 <div className="hs-evidence"><div><h4>Job description</h4>{row.jobEvidence.map(text => <blockquote key={text}>{text}</blockquote>)}</div>
-                  <div><h4>Resume evidence</h4>{row.matched ? row.resumeEvidence.map(text => <blockquote key={text}>{text}</blockquote>) : <p>No recognized mention. Add it only if you genuinely have this experience.</p>}</div></div>
+                  <div><h4>Resume evidence {row.matched && <span className="hs-quality">· {row.evidenceQuality}</span>}</h4>{row.matched ? row.resumeEvidence.map(text => <blockquote key={text}>{text}</blockquote>) : <p>No recognized mention. Add it only if you genuinely have this experience.</p>}</div></div>
               </article>)}
             </div>
           </>}
         </section>}
         <aside className="hs-note">
           <h2>How this works</h2>
-          <p>The comparison uses a software-focused skill dictionary, equivalent aliases, basic negation rules and direct text matching. A mention does not establish proficiency. Preferred and mandatory skills are not separated yet; unsupported skills and contextual meanings may be missed or misclassified.</p>
-          <p>Text is held only in this page's state, not saved or uploaded by this tool. Refreshing or clearing the page removes it from the application state. PDF import and saved resumes are not available yet.</p>
+          <p>The comparison uses a software-focused skill dictionary, equivalent aliases, requirement cues, evidence rules and direct text matching. A mention does not establish proficiency. Requirement priority and evidence quality are heuristics, so review the cited text.</p>
+          <p>Text and imported PDFs are processed locally and held only in this page's state. Nothing is uploaded or saved by this tool. Image-only PDFs need local OCR elsewhere before use.</p>
         </aside>
       </main>
       <footer className="hs-footer">HireSphere · Early development preview</footer>

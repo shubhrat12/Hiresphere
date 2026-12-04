@@ -10,6 +10,8 @@
 
 # production
 /build
+/public/pdf.worker.min.mjs
+/public/pdfjs-LICENSE.txt
 
 # misc
 .DS_Store
